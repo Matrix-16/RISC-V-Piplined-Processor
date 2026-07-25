@@ -32,12 +32,12 @@ module Forwarding_unit(
     );
     
     always @(*) begin
-     if(regwrite_MEM == 1 && rd_MEM != 5'b0 && rd_MEM == rs1_EX) ForwardA = 2'b10;
-     else if(regwrite_WB == 1 && rd_WB != 5'b0 && rd_WB == rs1_EX) ForwardA = 2'b01;
+     if(regwrite_MEM == 1 && (rd_MEM != 5'b0) && (rd_MEM == rs1_EX)) ForwardA = 2'b10;
+     else if(regwrite_WB == 1 && (rd_WB != 5'b0) && (rd_WB == rs1_EX)) ForwardA = 2'b01;
      else ForwardA = 2'b00;
      
-     if(regwrite_MEM == 1 && rd_MEM != 5'b0 && rd_MEM == rs2_EX) ForwardB = 2'b10;
-     else if(regwrite_WB == 1 && rd_WB != 5'b0 && rd_WB == rs2_EX) ForwardB = 2'b01;
+     if(regwrite_MEM == 1 && (rd_MEM != 5'b0) && (rd_MEM == rs2_EX)) ForwardB = 2'b10;
+     else if(regwrite_WB == 1 && (rd_WB != 5'b0) && (rd_WB == rs2_EX)) ForwardB = 2'b01;
      else ForwardB = 2'b00;
     end
 endmodule

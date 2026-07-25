@@ -31,13 +31,28 @@ module Register_file(
     output [31:0] rd2
     );
     
+
+
 reg [31:0] register [31:0];
 
-    // 1. Instant Combinational Reads + Hardwired x0 check
-    assign rd1 = (rs1 == 5'b0) ? 32'b0 : register[rs1];
-    assign rd2 = (rs2 == 5'b0) ? 32'b0 : register[rs2];
+// Add this block! It is perfectly legal in Vivado and synthesis.
+integer i;
+initial begin
+    for (i = 0; i < 32; i = i + 1) begin
+        register[i] = 32'b0;
+    end
+end
 
-    // 2. Synchronous Writes
+  // 1. Instant Combinational Reads + Hardwired x0 check + Internal Bypass
+    assign rd1 = (rs1 == 5'b0) ? 32'b0 : 
+                 ((rs1 == rd) && we) ? write_data : 
+                 register[rs1];
+
+    assign rd2 = (rs2 == 5'b0) ? 32'b0 : 
+                 ((rs2 == rd) && we) ? write_data : 
+                 register[rs2];
+
+    // 2. Synchronous Writes (Keep this exactly the same)
     always @(posedge clk) begin
         if(we == 1 && rd != 5'b0) begin // Protect x0 from being written to!
             register[rd] <= write_data;

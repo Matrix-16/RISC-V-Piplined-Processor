@@ -1,0 +1,17 @@
+# Vivado-specific ignore list
+*.jou
+*.log
+*.str
+*.dmp
+*.pb
+*.wdb
+*.vcd
+.Xil/
+.cache/
+.hw/
+.sim/
+.runs/
+.ip_user_files/
+*_sim_dir/
+*.ip/
+*.bxml

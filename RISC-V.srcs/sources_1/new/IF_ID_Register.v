@@ -1,25 +1,3 @@
-`timescale 1ns / 1ps
-//////////////////////////////////////////////////////////////////////////////////
-// Company: 
-// Engineer: 
-// 
-// Create Date: 06/27/2026 11:24:50 AM
-// Design Name: 
-// Module Name: IF_ID_Register
-// Project Name: 
-// Target Devices: 
-// Tool Versions: 
-// Description: 
-// 
-// Dependencies: 
-// 
-// Revision:
-// Revision 0.01 - File Created
-// Additional Comments:
-// 
-//////////////////////////////////////////////////////////////////////////////////
-
-
 module IF_ID_Register(
     input clk,
     input rst,
@@ -32,17 +10,17 @@ module IF_ID_Register(
     );
     
     always @(posedge clk or posedge rst) begin
-     if(rst == 1) begin 
-      PC_ID <= 32'b0;
-      Instr_ID <= 32'b0;
-      end
-     else if (Flush == 1) begin
-      PC_ID <= 32'b0;
-      Instr_ID <= 32'b0;
-      end
-     else if(Stall == 0) begin
-     PC_ID <= PC;
-     Instr_ID <= Instruction;
+        if(rst == 1) begin 
+            PC_ID    <= 32'b0;
+            Instr_ID <= 32'h00000013; // Correct RISC-V NOP
+        end
+        else if (Flush == 1) begin
+            PC_ID    <= 32'b0;
+            Instr_ID <= 32'h00000013; // Correct RISC-V NOP
+        end
+        else if(Stall == 0) begin
+            PC_ID    <= PC;
+            Instr_ID <= Instruction;
+        end
     end
-   end
 endmodule

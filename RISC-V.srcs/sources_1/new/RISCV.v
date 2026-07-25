@@ -4,21 +4,11 @@
 // Engineer: 
 // 
 // Create Date: 06/30/2026 11:26:36 AM
-// Design Name: 
 // Module Name: RISCV
 // Project Name: 
 // Target Devices: 
-// Tool Versions: 
-// Description: 
-// 
-// Dependencies: 
-// 
-// Revision:
-// Revision 0.01 - File Created
-// Additional Comments:
-// 
+// Description: 5-Stage Pipelined RISC-V Processor Top Module
 //////////////////////////////////////////////////////////////////////////////////
-
 
 module RISCV(
     input clk,
@@ -31,9 +21,12 @@ module RISCV(
     wire stall_PC, stall_IF_ID, flush_IF_ID, flush_ID_EX;
     wire [1:0] ForwardA, ForwardB;
     
-    // Branching trigger AND gate (Ensures we only flush if the instruction IS a branch AND the condition is met)
+    // Branching trigger AND gate 
     wire Branch_E, take_branch_E, Actual_Flush;
     assign Actual_Flush = Branch_E & take_branch_E;
+
+    // DECLARE HERE: Multiplexed MEM result to prevent implicit wire truncation in EX
+    wire [31:0] Result_M;     
 
     // ==========================================
     // 1. INSTRUCTION FETCH STAGE (IF)
@@ -48,15 +41,14 @@ module RISCV(
     assign PC_Plus4_F = PC_F + 32'd4;
 
     Program_counter pc_inst (
-        .clk(clk),
-        .rst(rst),
+        .clk(clk), .rst(rst),
         .Stall(stall_PC),
         .next_PC(PC_Next),
         .PC(PC_F)
     );
 
     Instruction_Mem imem_inst (
-        .addr(PC_F),           // Assumes you fixed the byte-alignment division inside the module
+        .addr(PC_F), 
         .data(Instr_F)
     );
 
@@ -87,8 +79,7 @@ module RISCV(
     wire [31:0] Result_W;
 
     Register_file reg_file (
-        .clk(clk),
-        .we(RegWrite_W),
+        .clk(clk), .we(RegWrite_W),
         .rs1(Instr_D[19:15]), .rs2(Instr_D[24:20]), .rd(rd_addr_W),
         .write_data(Result_W),
         .rd1(rs1_data_D), .rd2(rs2_data_D) 
@@ -104,7 +95,7 @@ module RISCV(
     // ==========================================
     wire RegWrite_E, Result_src_E, MEM_read_E, MEM_write_E, ALUsrc_E;
     wire [3:0] ALU_op_E;
-    wire [2:0] func3_E;       // Passed through the updated pipeline register
+    wire [2:0] func3_E;       
     wire [31:0] PC_E, rs1_data_E, rs2_data_E, Imm_E;
     wire [4:0] rs1_addr_E, rs2_addr_E, rd_addr_E;
     wire [31:0] ALU_Result_E;
@@ -112,36 +103,34 @@ module RISCV(
     ID_EX_Register id_ex_reg (
         .clk(clk), .rst(rst), .Flush(flush_ID_EX),
         
-        // Control & Instruction inputs
         .RegWrite(RegWrite_D), .Result_src(Result_src_D), 
         .MEM_read(MEM_read_D), .MEM_write(MEM_write_D), 
         .ALU_op(ALU_op_D), .ALUsrc(ALUsrc_D), .Branch(Branch_D),
-        .func3(Instr_D[14:12]),  // Assumes you added this port to the module!
+        .func3(Instr_D[14:12]),  
         
-        // Data & Address inputs
         .rs1_data(rs1_data_D), .rs2_data(rs2_data_D), .Imm_out(Imm_D),
         .rs1_addr(Instr_D[19:15]), .rs2_addr(Instr_D[24:20]), .rd_addr(Instr_D[11:7]),
         .PC_ID(PC_D),
         
-        // Control & Instruction outputs
         .RegWrite_EX(RegWrite_E), .Result_src_EX(Result_src_E), 
         .MEM_read_EX(MEM_read_E), .MEM_write_EX(MEM_write_E), 
         .Branch_EX(Branch_E), .ALU_op_EX(ALU_op_E), .ALUsrc_EX(ALUsrc_E),
-        .func3_EX(func3_E),      // Assumes you added this port to the module!
+        .func3_EX(func3_E),      
         
-        // Data & Address outputs
         .PC_EX(PC_E), .rs1_data_EX(rs1_data_E), .rs2_data_EX(rs2_data_E), .Imm_EX(Imm_E),
         .rs1_addr_EX(rs1_addr_E), .rs2_addr_EX(rs2_addr_E), .rd_addr_EX(rd_addr_E)
     );
 
+    // ==========================================
     // Forwarding Multiplexers
+    // ==========================================
     wire [31:0] ForwardA_val, ForwardB_val;
-    wire [31:0] ALU_Result_M; // Brought back from MEM stage
     
-    assign ForwardA_val = (ForwardA == 2'b10) ? ALU_Result_M :
+    // Uses Result_M declared at the top of the file
+    assign ForwardA_val = (ForwardA == 2'b10) ? Result_M :
                           (ForwardA == 2'b01) ? Result_W : rs1_data_E;
                           
-    assign ForwardB_val = (ForwardB == 2'b10) ? ALU_Result_M :
+    assign ForwardB_val = (ForwardB == 2'b10) ? Result_M :
                           (ForwardB == 2'b01) ? Result_W : rs2_data_E;
 
     // ALU Source 2 MUX (Immediate vs Forwarded Register 2)
@@ -167,7 +156,7 @@ module RISCV(
     // 4. MEMORY STAGE (MEM)
     // ==========================================
     wire RegWrite_M, Result_src_M, MEM_read_M, MEM_write_M;
-    wire [31:0] WriteData_M, ReadData_M;
+    wire [31:0] WriteData_M, ReadData_M, ALU_Result_M;
     wire [4:0] rd_addr_M;
 
     EX_MEM_Register ex_mem_reg (
@@ -188,6 +177,9 @@ module RISCV(
         .data_out(ReadData_M)
     );
 
+    // MUX: Select ALU Result or Read Memory Data for EX Forwarding
+    assign Result_M = (Result_src_M) ? ReadData_M : ALU_Result_M;
+
     // ==========================================
     // 5. WRITE-BACK STAGE (WB)
     // ==========================================
@@ -197,6 +189,8 @@ module RISCV(
     MEM_WB_Register mem_wb_reg (
         .clk(clk), .rst(rst),
         .RegWrite_MEM(RegWrite_M), .Result_src_MEM(Result_src_M),
+        
+        // FIX: Passing raw ALU_Result_M so WB multiplexer logic stays clean
         .ALU_result_MEM(ALU_Result_M), .ReadData(ReadData_M), .rd_addr_MEM(rd_addr_M),
         
         .RegWrite_WB(RegWrite_W), .Result_src_WB(Result_src_W),

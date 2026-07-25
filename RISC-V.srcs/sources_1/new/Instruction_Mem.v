@@ -24,8 +24,13 @@ module Instruction_Mem(
     input [31:0] addr,
     output [31:0] data
 );
-    reg [31:0] memory [31:0];
+    
+    reg [31:0] memory [255:0];
 
-    // Shift right by 2 (divide by 4) to convert byte-address to word-index
-    assign data = memory[addr[31:2]]; 
+    initial begin
+        $readmemh("C:/Users/Devraj/OneDrive/Desktop/I-Chip_PS1/RISC-V/RISC-V.srcs/sim_1/new/verify.hex", memory);
+    end
+
+    // Safe read with out-of-bounds protection returning a NOP (0x00000013)
+    assign data = (addr[31:2] < 256) ? memory[addr[31:2]] : 32'h00000013; 
 endmodule

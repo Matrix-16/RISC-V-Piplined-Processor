@@ -30,6 +30,14 @@ module Memory(
     );
     reg [31:0] memory [0:1023];
 
+// Add this block!
+integer i;
+initial begin
+    for (i = 0; i < 1024; i = i + 1) begin
+        memory[i] = 32'b0;
+    end
+end
+
     // Combinational Read
     assign data_out = (mem_read == 1) ? memory[addr[11:2]] : 32'b0;
 

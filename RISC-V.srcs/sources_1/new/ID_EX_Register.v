@@ -85,7 +85,7 @@ module ID_EX_Register(
       PC_EX <= 32'b0;
       rs1_data_EX <= 32'b0;
       rs2_data_EX <= 32'b0;
-      func3_EX <= func3;
+      func3_EX <= 3'b0;
       Imm_EX <= 32'b0;
       rs1_addr_EX <= 5'b0;
       rs2_addr_EX <= 5'b0;
@@ -106,6 +106,7 @@ module ID_EX_Register(
       rs1_addr_EX <= rs1_addr;
       rs2_addr_EX <= rs2_addr;
       rd_addr_EX <= rd_addr;
+      func3_EX <= func3;
       end
     end
 endmodule
